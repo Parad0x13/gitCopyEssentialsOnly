@@ -18,9 +18,12 @@ This will be interpreted as several argv commands, however everything outside ar
     This is intended for clarity and to make this script easier to write
 """
 
+# [TODO] Make it so non fully commited repositories are detected and script abandons before continuing and warning the user
+
 import sys
 import os
 import subprocess
+import shutil
 
 # Grab the attempted absolute path to the repo to process
 print(sys.argv)
@@ -37,15 +40,22 @@ if not os.path.isdir(fullRepoLocation + "\\.git"):
     print("This is not a git repository")
     exit()
 
+# Warn the user of things they should look out for running this command
 print("Folder exists and is in fact a git repository")
+print("[NOTE] Ensure everything is committed BEFORE running this command")
+print("    Otherwise you maybe copying an EMPTY or INCOMPLETE repository!!!\n")
 
 # Create a formatted location to pass to git
 os.chdir(fullRepoLocation)
 #parentDir = os.path.dirname(os.getcwd())
 workingDir = os.getcwd().split("\\")[-1]
-formatted_newRepoLocation = "..\\" + workingDir + "_bare.git"
+formatted_newRepoLocation = "..\\" + workingDir + ".git"
+print(formatted_newRepoLocation)
 
+# Now all we need to do is copy the .git folder to the parent directory, properly formatted of course
 try:
-    subprocess.run(["git", "init", "--bare", formatted_newRepoLocation])
+    print("Processing... If this seems to be taking a long time it may be because you are writing to an external drive.\n.git folders traditionally have lots of files. This should finish eventually")
+    shutil.copytree(fullRepoLocation + "\\.git", formatted_newRepoLocation)    # [NOTE] For some reason this seems to remove the hidden folder flag... Not sure why tbh
+    print("Success! To turn this back into a proper repository again just run:\n    git clone project.git project")
 except:
-    print("Unable to process git init --bare on this git folder for some reason")
+    print("Unable to copy git repository for some reason... Maybe it already exists?")
